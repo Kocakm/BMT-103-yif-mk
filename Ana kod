@@ -1,0 +1,94 @@
+#include <stdio.h>     // printf, fopen, fscanf, fprintf, fclose icin
+#include <string.h>    // strcmp (iki yaziyi karsilastirma) icin
+
+#define MAX 1000       // dizide en fazla kac ogrenci tutulabilir
+
+// bir ogrencinin bilgilerini bir arada tutan yapi (struct)
+struct Ogrenci
+{
+    char tc[12];       // 11 hane + 1 tane de yazinin sonunu belirten '\0'
+    double miktar;     // burs miktari
+};
+
+// verilen.txt'yi okuyup diziye doldurur, kac ogrenci okudugunu dondurur
+// dizi parametresi bir pointer: dizinin ilk elemaninin adresini tutuyor
+int listeyiOku(FILE *dosya, struct Ogrenci *dizi)
+{
+    int sayi = 0;
+
+    // ogr->tc demek: ogr pointer'inin gosterdigi ogrencinin tc'si
+    struct Ogrenci *ogr = dizi;
+
+    while (sayi < MAX && fscanf(dosya, "%11s %lf", ogr->tc, &ogr->miktar) == 2)
+    {
+        sayi++;
+        ogr++;         // pointer'i dizinin bir sonraki elemanina ilerlet
+    }
+
+    return sayi;
+}
+
+// aranan TC dizide varsa 1, yoksa 0 dondurur
+int bursunuAldiMi(struct Ogrenci *dizi, int sayi, char *tc)
+{
+    int i;
+
+    for (i = 0; i < sayi; i++)
+    {
+        if (strcmp(dizi[i].tc, tc) == 0)   // strcmp 0 verirse iki TC ayni demektir
+        {
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
+int main()
+{
+    // dosyalari gostermek icin 3 tane dosya pointer'i
+    FILE *burs, *verilen, *almayan;
+
+    struct Ogrenci verilenler[MAX];    // bursunu alan ogrencilerin dizisi
+    struct Ogrenci ogrenci;            // burs.txt'den o an okunan ogrenci
+    int verilenSayisi;                 // dizide kac ogrenci var
+    double toplam = 0;                 // alinmayan burslarin toplami
+
+    burs = fopen("burs.txt", "r");          // "r" : okumak icin ac
+    verilen = fopen("verilen.txt", "r");
+    almayan = fopen("almayan.txt", "w");    // "w" : yazmak icin ac (yoksa olusturur)
+
+    // dosyalardan biri acilmazsa programi bitir
+    if (burs == NULL || verilen == NULL || almayan == NULL)
+    {
+        printf("Dosya acilamadi!\n");
+        return 1;
+    }
+
+    // once bursunu alanlarin hepsini diziye aliyoruz
+    verilenSayisi = listeyiOku(verilen, verilenler);
+
+    // sonra burs.txt'deki ogrencileri tek tek okuyoruz
+    // & isareti degiskenin adresini verir, fscanf okudugunu o adrese yazar
+    while (fscanf(burs, "%11s %lf", ogrenci.tc, &ogrenci.miktar) == 2)
+    {
+        // dizide yoksa bursunu almamis demektir
+        if (bursunuAldiMi(verilenler, verilenSayisi, ogrenci.tc) == 0)
+        {
+            fprintf(almayan, "%s %.2f\n", ogrenci.tc, ogrenci.miktar);  // almayan.txt'ye yaz
+            toplam = toplam + ogrenci.miktar;                           // toplama ekle
+        }
+    }
+
+    // en sona toplami yaz (%.2f : virgulden sonra 2 basamak)
+    fprintf(almayan, "Toplam      : %.2f TL\n", toplam);
+
+    // actigimiz dosyalari kapatiyoruz
+    fclose(burs);
+    fclose(verilen);
+    fclose(almayan);
+
+    printf("almayan.txt dosyasi olusturuldu.\n");
+
+    return 0;
+}
